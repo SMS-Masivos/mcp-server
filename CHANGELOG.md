@@ -5,6 +5,12 @@ All notable changes to `@smsmasivos/mcp-server` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `send_otp`: muestra la `reference` que la API devuelve al crear o reenviar (`POST /v2/otp`, api 26.12.2), la misma que llega en el webhook de estatus de entrega. Antes el MCP la descartaba.
+
 ## [2.2.0] — 2026-11-20
 
 Minor — el MCP deja de martillar `/campaigns` y `/reports/details` y entiende el cupo diario de la API. Origen: una cuenta corriendo este paquete en bucle con un agente de IA (cientos de miles de `POST /reports/details` al día) degradó la base de producción.
