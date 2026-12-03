@@ -20,6 +20,7 @@ export interface OtpEnvelope {
   code?: string; // solo con code_show=1 (pruebas)
   warning?: string;
   request_id?: string;
+  reference?: string; // solo en created/resent; es la misma que llega en el webhook de estatus (no es request_id)
 }
 
 /** Arma un texto legible para el asistente a partir del envelope OTP v2. */
@@ -39,6 +40,8 @@ export function formatOtp(body: OtpEnvelope | null | undefined): string {
   // En errores este campo puede traer un slug de error interno, no un código para mostrar al
   // usuario. Por eso solo se renderiza en envelopes de éxito.
   if (body.code && body.success !== false) facts.push(`código: ${body.code}`);
+  // `reference` permite cruzar este envío con el webhook de estatus de entrega; la API la omite si no hay.
+  if (body.reference) facts.push(`referencia: ${body.reference}`);
   if (facts.length) lines.push(facts.join(" · "));
 
   if (body.warning) lines.push(`⚠️ ${body.warning}`);
