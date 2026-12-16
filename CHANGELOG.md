@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `api-client`: opción `clientIp`; manda `X-MCP-Client-IP` con la IP del usuario final cuando el cliente corre detrás de un intermediario (el Worker remoto). Sin la opción no cambia nada.
+- `api-client`: opción `clientIp`; manda `X-MCP-Client-IP` con la IP del usuario final cuando el cliente corre detrás de un intermediario (el Worker remoto). Sin la opción no cambia nada. Con `clientIpProof` manda además `X-MCP-Client-IP-Ts` y `X-MCP-Client-IP-Sig` (firma HMAC que calcula quien tiene el secreto).
 - `send_otp`: muestra la `reference` que la API devuelve al crear o reenviar (`POST /v2/otp`, api 26.12.2), la misma que llega en el webhook de estatus de entrega. Antes el MCP la descartaba.
 
 ## [2.2.0] — 2026-11-20
