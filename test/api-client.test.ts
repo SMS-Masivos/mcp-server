@@ -288,4 +288,20 @@ describe("createApiClient clientIp", () => {
     vi.clearAllMocks();
     expect(await headersSent("a".repeat(60))).not.toHaveProperty("X-MCP-Client-IP");
   });
+
+  it("descarta valores con forma de IP pero inválidos", async () => {
+    for (const bad of ["deadbeef", ".", ":", ":::", "...", "999.1.1.1", "1.2.3", "1.2.3.4.5", "01.2.3.4", "12345::1"]) {
+      vi.clearAllMocks();
+      expect(await headersSent(bad)).not.toHaveProperty("X-MCP-Client-IP");
+    }
+  });
+
+  it("conserva X-MCP-Client-IP al reintentar tras un 429", async () => {
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse({ success: false }, 429, { "Retry-After": "0" }))
+      .mockResolvedValueOnce(jsonResponse({ success: true }));
+    await createApiClient({ apiKey: "k", clientIp: "203.0.113.7" })("/credits/consult");
+    const headers = (mockFetch.mock.calls[1][1] as { headers: Record<string, string> }).headers;
+    expect(headers["X-MCP-Client-IP"]).toBe("203.0.113.7");
+  });
 });

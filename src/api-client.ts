@@ -20,8 +20,9 @@ export interface ApiClientConfig {
   cfAccessClientSecret?: string;
   /**
    * IP del usuario final cuando este cliente corre dentro de un servidor intermedio (el Worker
-   * remoto): la API solo ve la IP de salida del intermediario. Se manda como `X-MCP-Client-IP`;
-   * el borde de la API decide si la acepta. Valores que no parecen una IP se descartan.
+   * remoto): la API solo ve la IP de salida del intermediario. Se manda como `X-MCP-Client-IP`.
+   * Cualquiera puede poner ese encabezado: quien lo lee debe aceptarlo solo si la petición viene
+   * del Worker (p. ej. por `cf-worker` y la credencial de Access). Una IP inválida se descarta.
    */
   clientIp?: string;
   timeout?: number;
@@ -227,10 +228,17 @@ async function executeWithRetry<T>(
   }
 }
 
-// Solo caracteres de una IPv4/IPv6 y largo acotado: evita meter otro valor en el encabezado.
+// Solo una IPv4 o IPv6 literal válida; cualquier otra cosa se descarta (nunca llega al encabezado).
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 function sanitizeClientIp(ip?: string): string | undefined {
   if (!ip || ip.length > 45 || !/^[0-9a-fA-F:.]+$/.test(ip)) return undefined;
-  return ip;
+  if (!ip.includes(":")) return IPV4.test(ip) ? ip : undefined;
+  try {
+    // El parser de URL rechaza lo que no es IPv6 literal; el filtro de arriba impide inyectar otra cosa.
+    return new URL(`http://[${ip}]/`).hostname ? ip : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function buildQueryString(params: Record<string, unknown>): string {
