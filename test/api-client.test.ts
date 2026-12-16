@@ -263,3 +263,29 @@ describe("apiCall timeout override", () => {
     await expect(apiCall("/credits/consult")).rejects.toThrow(TimeoutError);
   });
 });
+
+describe("createApiClient clientIp", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  async function headersSent(clientIp?: string) {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true }));
+    await createApiClient({ apiKey: "k", clientIp })("/credits/consult");
+    return (mockFetch.mock.calls[0][1] as { headers: Record<string, string> }).headers;
+  }
+
+  it("manda X-MCP-Client-IP con una IPv4 o IPv6 válida", async () => {
+    expect((await headersSent("203.0.113.7"))["X-MCP-Client-IP"]).toBe("203.0.113.7");
+    vi.clearAllMocks();
+    expect((await headersSent("2001:db8::1"))["X-MCP-Client-IP"]).toBe("2001:db8::1");
+  });
+
+  it("no manda el encabezado si no hay IP o no parece una IP", async () => {
+    expect(await headersSent()).not.toHaveProperty("X-MCP-Client-IP");
+    vi.clearAllMocks();
+    expect(await headersSent("1.2.3.4, 5.6.7.8")).not.toHaveProperty("X-MCP-Client-IP");
+    vi.clearAllMocks();
+    expect(await headersSent("a".repeat(60))).not.toHaveProperty("X-MCP-Client-IP");
+  });
+});

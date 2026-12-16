@@ -18,6 +18,12 @@ export interface ApiClientConfig {
   baseUrl?: string;
   cfAccessClientId?: string;
   cfAccessClientSecret?: string;
+  /**
+   * IP del usuario final cuando este cliente corre dentro de un servidor intermedio (el Worker
+   * remoto): la API solo ve la IP de salida del intermediario. Se manda como `X-MCP-Client-IP`;
+   * el borde de la API decide si la acepta. Valores que no parecen una IP se descartan.
+   */
+  clientIp?: string;
   timeout?: number;
 }
 
@@ -67,6 +73,7 @@ export function createApiClient(config: ApiClientConfig): ApiCall {
       params,
       config.cfAccessClientId,
       config.cfAccessClientSecret,
+      sanitizeClientIp(config.clientIp),
     );
   }
 
@@ -83,6 +90,7 @@ async function executeWithRetry<T>(
   params?: Record<string, unknown>,
   cfAccessClientId?: string,
   cfAccessClientSecret?: string,
+  clientIp?: string,
   attempt: number = 1,
 ): Promise<T> {
   const controller = new AbortController();
@@ -98,6 +106,8 @@ async function executeWithRetry<T>(
       headers["CF-Access-Client-Id"] = cfAccessClientId;
       headers["CF-Access-Client-Secret"] = cfAccessClientSecret;
     }
+
+    if (clientIp) headers["X-MCP-Client-IP"] = clientIp;
 
     const url = method === "GET"
       ? `${baseUrl}${endpoint}${buildQueryString({ source: "mcp", ...params })}`
@@ -161,6 +171,7 @@ async function executeWithRetry<T>(
           params,
           cfAccessClientId,
           cfAccessClientSecret,
+          clientIp,
           attempt + 1,
         );
       }
@@ -201,6 +212,7 @@ async function executeWithRetry<T>(
           params,
           cfAccessClientId,
           cfAccessClientSecret,
+          clientIp,
           attempt + 1,
         );
       }
@@ -213,6 +225,12 @@ async function executeWithRetry<T>(
 
     throw new NetworkError(String(error));
   }
+}
+
+// Solo caracteres de una IPv4/IPv6 y largo acotado: evita meter otro valor en el encabezado.
+function sanitizeClientIp(ip?: string): string | undefined {
+  if (!ip || ip.length > 45 || !/^[0-9a-fA-F:.]+$/.test(ip)) return undefined;
+  return ip;
 }
 
 function buildQueryString(params: Record<string, unknown>): string {
