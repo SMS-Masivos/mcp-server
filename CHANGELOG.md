@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] — 2026-12-18
+
+Minor — el cliente puede reenviar la IP del usuario final con su firma, y `send_otp` muestra la `reference`. Origen: #12656.
+
 ### Added
 
 - `api-client`: opción `clientIp`; manda `X-MCP-Client-IP` con la IP del usuario final cuando el cliente corre detrás de un intermediario (el Worker remoto). Sin la opción no cambia nada. Con `clientIpProof` manda además `X-MCP-Client-IP-Ts` y `X-MCP-Client-IP-Sig` (firma HMAC que calcula quien tiene el secreto).
