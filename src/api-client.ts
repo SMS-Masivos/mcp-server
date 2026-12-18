@@ -18,6 +18,20 @@ export interface ApiClientConfig {
   baseUrl?: string;
   cfAccessClientId?: string;
   cfAccessClientSecret?: string;
+  /**
+   * IP del usuario final cuando este cliente corre dentro de un servidor intermedio (el Worker
+   * remoto): la API solo ve la IP de salida del intermediario. Se manda como `X-MCP-Client-IP`.
+   * Cualquiera puede poner ese encabezado: quien lo lee debe aceptarlo solo si la petición viene
+   * del Worker (p. ej. por `cf-worker` y la credencial de Access). Una IP inválida se descarta.
+   */
+  clientIp?: string;
+  /**
+   * Firma de `clientIp` para quien la verifica (api): `timestamp` en segundos y `signature`, HMAC-SHA256
+   * hex de `v1|<ip>|<timestamp>` con el secreto que comparten el Worker y api. Se manda como
+   * `X-MCP-Client-IP-Ts` y `X-MCP-Client-IP-Sig`, solo junto con una `clientIp` válida; la firma la calcula
+   * quien tiene el secreto, esta librería solo la reenvía.
+   */
+  clientIpProof?: { timestamp: string; signature: string };
   timeout?: number;
 }
 
@@ -67,6 +81,7 @@ export function createApiClient(config: ApiClientConfig): ApiCall {
       params,
       config.cfAccessClientId,
       config.cfAccessClientSecret,
+      clientIpHeaders(config.clientIp, config.clientIpProof),
     );
   }
 
@@ -83,6 +98,7 @@ async function executeWithRetry<T>(
   params?: Record<string, unknown>,
   cfAccessClientId?: string,
   cfAccessClientSecret?: string,
+  clientIpHdrs?: Record<string, string>,
   attempt: number = 1,
 ): Promise<T> {
   const controller = new AbortController();
@@ -98,6 +114,8 @@ async function executeWithRetry<T>(
       headers["CF-Access-Client-Id"] = cfAccessClientId;
       headers["CF-Access-Client-Secret"] = cfAccessClientSecret;
     }
+
+    if (clientIpHdrs) Object.assign(headers, clientIpHdrs);
 
     const url = method === "GET"
       ? `${baseUrl}${endpoint}${buildQueryString({ source: "mcp", ...params })}`
@@ -161,6 +179,7 @@ async function executeWithRetry<T>(
           params,
           cfAccessClientId,
           cfAccessClientSecret,
+          clientIpHdrs,
           attempt + 1,
         );
       }
@@ -201,6 +220,7 @@ async function executeWithRetry<T>(
           params,
           cfAccessClientId,
           cfAccessClientSecret,
+          clientIpHdrs,
           attempt + 1,
         );
       }
@@ -213,6 +233,35 @@ async function executeWithRetry<T>(
 
     throw new NetworkError(String(error));
   }
+}
+
+// Solo una IPv4 o IPv6 literal válida; cualquier otra cosa se descarta (nunca llega al encabezado).
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+function sanitizeClientIp(ip?: string): string | undefined {
+  if (!ip || ip.length > 45 || !/^[0-9a-fA-F:.]+$/.test(ip)) return undefined;
+  if (!ip.includes(":")) return IPV4.test(ip) ? ip : undefined;
+  try {
+    // El parser de URL rechaza lo que no es IPv6 literal; el filtro de arriba impide inyectar otra cosa.
+    return new URL(`http://[${ip}]/`).hostname ? ip : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Encabezados de la IP del cliente. La firma solo viaja con una IP válida y con su formato exacto
+// (segundos de hasta 11 dígitos y 64 hex en minúscula): lo demás se descarta, nunca llega al encabezado.
+function clientIpHeaders(
+  ip?: string,
+  proof?: { timestamp: string; signature: string },
+): Record<string, string> | undefined {
+  const clean = sanitizeClientIp(ip);
+  if (!clean) return undefined;
+  const out: Record<string, string> = { "X-MCP-Client-IP": clean };
+  if (proof && /^\d{1,11}$/.test(proof.timestamp) && /^[0-9a-f]{64}$/.test(proof.signature)) {
+    out["X-MCP-Client-IP-Ts"] = proof.timestamp;
+    out["X-MCP-Client-IP-Sig"] = proof.signature;
+  }
+  return out;
 }
 
 function buildQueryString(params: Record<string, unknown>): string {

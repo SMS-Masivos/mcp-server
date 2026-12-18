@@ -263,3 +263,99 @@ describe("apiCall timeout override", () => {
     await expect(apiCall("/credits/consult")).rejects.toThrow(TimeoutError);
   });
 });
+
+describe("createApiClient clientIp", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  async function headersSent(clientIp?: string) {
+    mockFetch.mockResolvedValueOnce(jsonResponse({ success: true }));
+    await createApiClient({ apiKey: "k", clientIp })("/credits/consult");
+    return (mockFetch.mock.calls[0][1] as { headers: Record<string, string> }).headers;
+  }
+
+  it("manda X-MCP-Client-IP con una IPv4 o IPv6 válida", async () => {
+    expect((await headersSent("203.0.113.7"))["X-MCP-Client-IP"]).toBe("203.0.113.7");
+    vi.clearAllMocks();
+    expect((await headersSent("2001:db8::1"))["X-MCP-Client-IP"]).toBe("2001:db8::1");
+    vi.clearAllMocks();
+    expect((await headersSent("::1"))["X-MCP-Client-IP"]).toBe("::1");
+    vi.clearAllMocks();
+    expect((await headersSent("::ffff:1.2.3.4"))["X-MCP-Client-IP"]).toBe("::ffff:1.2.3.4");
+  });
+
+  describe("firma de la IP (clientIpProof)", () => {
+    const SIG = "a".repeat(64);
+    async function sent(config: Record<string, unknown>) {
+      vi.clearAllMocks();
+      mockFetch.mockResolvedValueOnce(jsonResponse({ success: true }));
+      await createApiClient({ apiKey: "k", ...config })("/credits/consult");
+      return (mockFetch.mock.calls[0][1] as { headers: Record<string, string> }).headers;
+    }
+
+    it("manda ts y firma junto con la IP", async () => {
+      const h = await sent({ clientIp: "203.0.113.7", clientIpProof: { timestamp: "1700000000", signature: SIG } });
+      expect(h["X-MCP-Client-IP"]).toBe("203.0.113.7");
+      expect(h["X-MCP-Client-IP-Ts"]).toBe("1700000000");
+      expect(h["X-MCP-Client-IP-Sig"]).toBe(SIG);
+    });
+
+    it("sin IP válida no manda la firma", async () => {
+      const h = await sent({ clientIp: "no-es-ip", clientIpProof: { timestamp: "1700000000", signature: SIG } });
+      expect(h).not.toHaveProperty("X-MCP-Client-IP-Sig");
+      expect(h).not.toHaveProperty("X-MCP-Client-IP-Ts");
+    });
+
+    it.each([
+      ["ts con basura", "17000x", SIG],
+      ["ts de 12 dígitos", "170000000000", SIG],
+      ["firma corta", "1700000000", "a".repeat(63)],
+      ["firma en mayúsculas", "1700000000", "A".repeat(64)],
+      ["firma con salto de línea", "1700000000", "a".repeat(63) + "\n"],
+    ])("descarta una firma mal formada: %s", async (_n, timestamp, signature) => {
+      const h = await sent({ clientIp: "203.0.113.7", clientIpProof: { timestamp, signature } });
+      expect(h["X-MCP-Client-IP"]).toBe("203.0.113.7");
+      expect(h).not.toHaveProperty("X-MCP-Client-IP-Sig");
+      expect(h).not.toHaveProperty("X-MCP-Client-IP-Ts");
+    });
+
+    it("conserva la firma al reintentar tras un 429", async () => {
+      vi.clearAllMocks();
+      mockFetch
+        .mockResolvedValueOnce(jsonResponse({ success: false }, 429, { "Retry-After": "0" }))
+        .mockResolvedValueOnce(jsonResponse({ success: true }));
+      await createApiClient({
+        apiKey: "k",
+        clientIp: "203.0.113.7",
+        clientIpProof: { timestamp: "1700000000", signature: SIG },
+      })("/credits/consult");
+      const headers = (mockFetch.mock.calls[1][1] as { headers: Record<string, string> }).headers;
+      expect(headers["X-MCP-Client-IP-Sig"]).toBe(SIG);
+    });
+  });
+
+  it("no manda el encabezado si no hay IP o no parece una IP", async () => {
+    expect(await headersSent()).not.toHaveProperty("X-MCP-Client-IP");
+    vi.clearAllMocks();
+    expect(await headersSent("1.2.3.4, 5.6.7.8")).not.toHaveProperty("X-MCP-Client-IP");
+    vi.clearAllMocks();
+    expect(await headersSent("a".repeat(60))).not.toHaveProperty("X-MCP-Client-IP");
+  });
+
+  it("descarta valores con forma de IP pero inválidos", async () => {
+    for (const bad of ["deadbeef", ".", ":", ":::", "...", "999.1.1.1", "1.2.3", "1.2.3.4.5", "01.2.3.4", "12345::1"]) {
+      vi.clearAllMocks();
+      expect(await headersSent(bad)).not.toHaveProperty("X-MCP-Client-IP");
+    }
+  });
+
+  it("conserva X-MCP-Client-IP al reintentar tras un 429", async () => {
+    mockFetch
+      .mockResolvedValueOnce(jsonResponse({ success: false }, 429, { "Retry-After": "0" }))
+      .mockResolvedValueOnce(jsonResponse({ success: true }));
+    await createApiClient({ apiKey: "k", clientIp: "203.0.113.7" })("/credits/consult");
+    const headers = (mockFetch.mock.calls[1][1] as { headers: Record<string, string> }).headers;
+    expect(headers["X-MCP-Client-IP"]).toBe("203.0.113.7");
+  });
+});
