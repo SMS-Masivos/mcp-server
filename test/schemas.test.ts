@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { schemas } from "../src/schemas.js";
+import { schemas, sendOtpInput } from "../src/schemas.js";
 
 describe("webhookUrl schema", () => {
   it("acepta URL https con dominio público", () => {
@@ -91,5 +91,17 @@ describe("phoneNumber schema (regression)", () => {
 
   it("rechaza con espacios", () => {
     expect(schemas.phoneNumber.safeParse("55 1234 5678").success).toBe(false);
+  });
+});
+
+describe("sendOtpInput code_length (Fase 126)", () => {
+  const base = { phone_number: "5512345678", country_code: "52", company: "ACME" };
+  it("rechaza códigos de menos de 6 dígitos", () => {
+    expect(sendOtpInput.safeParse({ ...base, code_length: 4 }).success).toBe(false);
+    expect(sendOtpInput.safeParse({ ...base, code_length: 5 }).success).toBe(false);
+  });
+  it("acepta de 6 a 10", () => {
+    expect(sendOtpInput.safeParse({ ...base, code_length: 6 }).success).toBe(true);
+    expect(sendOtpInput.safeParse({ ...base, code_length: 10 }).success).toBe(true);
   });
 });
