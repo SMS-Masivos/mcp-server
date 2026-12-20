@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `send_otp`: `code_length` ahora exige mínimo 6 (antes 4); 4 o 5 fallan en la validación. `code_rotate` no levanta el bloqueo de 24 h por número que la API aplica tras 21 verificaciones fallidas. No publicar hasta que api#555 esté en producción. Origen: auditoría Fase 126.
+- **Cambio incompatible** — `send_otp`: `code_length` ahora exige mínimo 6 (antes 4); 4 o 5 fallan en la validación. `code_rotate` no levanta el bloqueo de 24 h por número que la API aplica tras 21 verificaciones fallidas. No publicar hasta que api#555 esté en producción. Origen: auditoría Fase 126.
 
 ## [2.3.0] — 2026-12-18
 

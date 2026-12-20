@@ -20,9 +20,10 @@ export function registerSendOtp(server: McpServer, apiCall: ApiCall) {
         const { status, body } = await apiCall<RawResponse>("/v2/otp", params, { raw: true });
         const env = body as OtpEnvelope;
         const ok = status >= 200 && status < 300;
-        // 429 (cooldown de reenvío / locked sin rotate) es un estado recuperable, no un fallo de
-        // herramienta: el asistente debe sugerir esperar `resend_available_in`s o rotar (con `otp_max_attempts`
-        // rotar no sirve: hay que esperar las 24 h), no reportar error. Coherente con verify_otp. El resto de no-2xx (400 param, 402 saldo, 5xx) sí es fallo.
+        // 429 (cooldown de reenvío / ronda agotada / bloqueo de 24 h) es un estado recuperable, no un
+        // fallo de herramienta: sugerir esperar `resend_available_in`s, o rotar si `next` incluye
+        // /v2/otp. `otp_max_attempts` con `next` vacío es el bloqueo de 24 h por número: rotar no lo
+        // levanta. Coherente con verify_otp. El resto de no-2xx (400, 402, 5xx) sí es fallo.
         const toolError = !ok && status !== 429;
         return {
           content: [{ type: "text" as const, text: `${ok ? "✓" : "✗"} ${formatOtp(env)}` }],
