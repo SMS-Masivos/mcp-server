@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `send_otp`: se quita `code_show` del esquema, que ya no aplica (api lo ignora desde v14), y `formatOtp` deja de mostrar el campo `code` si alguna respuesta lo trajera. Es defensa en profundidad: el código OTP no debe llegar al modelo, porque con él un prompt injection podría dar por verificado un teléfono sin que el usuario lo viera. Cierra #11. Origen: auditoría Fase 126.
 
+### Changed
+
+- **Cambio incompatible** — `send_sms` (envío real, es decir `sandbox` distinto de `'1'`), `update_wallet_balance` y `manage_webhook` con `add` o `toggle` exigen `confirm: true`. Sin él la herramienta no llama a la API y devuelve qué mostrarle al usuario; el modelo debe pedir la aprobación y repetir la llamada. Quien automatice esas llamadas tiene que agregar `confirm: true`. `send_sms` con `sandbox='1'`, `manage_webhook` con `list` y `delete` (que ya pedía confirmación en su descripción) no cambian. Origen: auditoría Fase 126, #10 y #14.
+- `send_sms` baja de 500 a 100 números por llamada. Para más, el modelo manda varias llamadas, cada una con su confirmación. El cupo diario sigue siendo del Worker de la API, no de este paquete.
+
 ## [2.3.0] — 2026-12-18
 
 Minor — el cliente puede reenviar la IP del usuario final con su firma, y `send_otp` muestra la `reference`. Origen: #12656.

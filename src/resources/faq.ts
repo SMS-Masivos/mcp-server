@@ -75,8 +75,8 @@ Pregunta a Claude: "¿Cuántos créditos SMS tengo?" — si responde con tu sald
 - Los envíos en modo sandbox (\`sandbox='1'\`) **no consumen créditos**
 
 ## Límites por request
-- **Máximo 500 números** por llamada a \`send_sms\`
-- Para envíos masivos mayores, divide en lotes de 500
+- **Máximo 100 números** por llamada a \`send_sms\`
+- Para envíos masivos mayores, divide en lotes de 100, cada uno con su confirmación
 
 ## Rate limiting
 - La API está protegida por Cloudflare

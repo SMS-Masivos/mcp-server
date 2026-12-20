@@ -154,7 +154,7 @@ Agrega a `~/.codeium/windsurf/mcp_config.json` — misma configuracion que Curso
 | Tool | Descripcion |
 |------|-------------|
 | `check_balance` | Consulta creditos SMS disponibles |
-| `send_sms` | Envia SMS a uno o varios numeros (max 500) |
+| `send_sms` | Envia SMS a uno o varios numeros (max 100, pide `confirm=true`) |
 | `list_campaigns` | Lista campanas con filtros por fecha |
 | `get_campaign_stats` | Estadisticas de entrega de una campana |
 
