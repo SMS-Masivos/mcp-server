@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `send_otp`: se quita `code_show` del esquema y `formatOtp` deja de mostrar el código OTP. Con `code_show=1` el modelo (o un prompt injection) podía leer el código y dar por verificado un teléfono sin que el usuario lo viera. Cierra #11. Origen: auditoría Fase 126.
+
 ## [2.3.0] — 2026-12-18
 
 Minor — el cliente puede reenviar la IP del usuario final con su firma, y `send_otp` muestra la `reference`. Origen: #12656.

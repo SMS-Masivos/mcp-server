@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { formatOtp } from "../src/otp.js";
+import { sendOtpInput } from "../src/schemas.js";
 
 describe("formatOtp", () => {
   it("muestra la reference cuando la API la devuelve", () => {
@@ -22,5 +23,20 @@ describe("formatOtp", () => {
     const text = formatOtp({ success: true, state: "pending", reference: "r1", request_id: "q1" });
     expect(text).toContain("referencia: r1");
     expect(text).not.toContain("q1");
+  });
+});
+
+describe("el código OTP no llega al modelo (Fase 126, mcp-server#11)", () => {
+  it("formatOtp no muestra `code` aunque la API lo devuelva", () => {
+    const text = formatOtp({ success: true, state: "pending", code: "123456", request_id: "abc123" });
+    expect(text).not.toContain("123456");
+    expect(text).not.toContain("código");
+  });
+
+  it("sendOtpInput no expone code_show: se descarta si el modelo lo manda", () => {
+    expect(Object.keys(sendOtpInput.shape)).not.toContain("code_show");
+    const r = sendOtpInput.safeParse({ phone_number: "5512345678", country_code: "52", company: "ACME", code_show: "1" });
+    expect(r.success).toBe(true);
+    expect(r.success && "code_show" in r.data).toBe(false);
   });
 });
