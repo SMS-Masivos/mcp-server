@@ -129,7 +129,7 @@ El modo sandbox permite probar el flujo completo sin enviar mensajes reales ni c
 
 ## Enviar SMS
 > "Envía 'Hola mundo' al 5512345678"
-→ Usa \`send_sms\` con numbers y message
+→ Usa \`send_sms\` con numbers y message. Un envío real exige confirm=true, que se pone solo después de que el usuario lo aprobó.
 
 ## SMS programado
 > "Programa un SMS para mañana a las 10am"
@@ -188,10 +188,10 @@ El modo sandbox permite probar el flujo completo sin enviar mensajes reales ni c
 → Usa \`manage_webhook\` con action='list'.
 
 > "Registra https://hooks.example.com/sms y actívalo"
-→ Usa \`manage_webhook\` con action='add', url, status='1'. URL debe ser https.
+→ Usa \`manage_webhook\` con action='add', url, status='1' y confirm=true (después de que el usuario lo aprobó). URL debe ser https.
 
 > "Desactiva el webhook"
-→ Usa \`manage_webhook\` con action='toggle', status='0'.
+→ Usa \`manage_webhook\` con action='toggle', status='0' y confirm=true (después de que el usuario lo aprobó).
 
 > "Elimina el webhook"
 → Usa \`manage_webhook\` con action='delete' (DESTRUCTIVO).

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerSendSms } from "../../src/tools/send-sms.js";
 import { registerUpdateWalletBalance } from "../../src/tools/update-wallet-balance.js";
@@ -10,7 +11,8 @@ type Handler = (p: Record<string, unknown>) => Promise<Respuesta>;
 
 function registrar(register: (s: McpServer, a: never) => void, apiCall: unknown) {
   let handler: Handler = async () => ({ content: [] });
-  const server = { tool: (_n: string, _d: string, _s: unknown, h: Handler) => { handler = h; } };
+  // Como el SDK: el handler recibe lo que sobrevive a z.object(shape), así que un campo que falte del shape registrado se pierde aquí también.
+  const server = { tool: (_n: string, _d: string, shape: z.ZodRawShape, h: Handler) => { const esquema = z.object(shape); handler = (p) => h(esquema.parse(p)); } };
   register(server as unknown as McpServer, apiCall as never);
   return (p: Record<string, unknown>) => handler(p);
 }
