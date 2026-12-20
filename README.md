@@ -177,7 +177,7 @@ Agrega a `~/.codeium/windsurf/mcp_config.json` — misma configuracion que Curso
 
 | Tool | Descripcion |
 |------|-------------|
-| `send_otp` | Genera y envia el codigo OTP (SMS, voz o WhatsApp). Repetir la llamada lo reenvia (cooldown 30s); con otro `channel` sale por el canal nuevo; `code_rotate: true` genera uno nuevo |
+| `send_otp` | Genera y envia el codigo OTP (SMS, voz o WhatsApp). Repetir la llamada lo reenvia (cooldown 30s); con otro `channel` sale por el canal nuevo; `code_rotate: true` genera uno nuevo (no levanta el bloqueo de 24 h por numero tras 21 verificaciones fallidas); `code_length` de 6 a 10 |
 | `verify_otp` | Verifica el codigo OTP que ingreso el usuario (`code`) |
 | `get_otp_status` | Consulta el estado de la verificacion sin efectos (read-only) |
 | `delete_otp` | Invalida la verificacion activa (no envia nada) |

@@ -13,16 +13,17 @@ import { SmsmasivosError } from "../errors.js";
 export function registerSendOtp(server: McpServer, apiCall: ApiCall) {
   server.tool(
     "send_otp",
-    "Genera y envía un código de verificación (OTP) por SMS, WhatsApp o llamada de voz vía POST /v2/otp. Un solo endpoint hace todo: la primera llamada crea el código; repetir la misma llamada lo reenvía (cooldown de 30s); repetirla con otro 'channel' manda el mismo código por el canal nuevo (útil para el botón «No recibí el código»); y 'code_rotate: true' genera un código nuevo y destraba una verificación bloqueada. Requiere 'company' en SMS y voz. Luego valida con verify_otp.",
+    "Genera y envía un código de verificación (OTP) por SMS, WhatsApp o llamada de voz vía POST /v2/otp. Un solo endpoint hace todo: la primera llamada crea el código; repetir la misma llamada lo reenvía (cooldown de 30s; si el código vigente nació con menos de 6 caracteres, repite sin 'code_length'); repetirla con otro 'channel' manda el mismo código por el canal nuevo (útil para el botón «No recibí el código»); y 'code_rotate: true' genera un código nuevo con intentos frescos (no levanta el bloqueo de 24 h por número tras 21 verificaciones fallidas). Requiere 'company' en SMS y voz. Luego valida con verify_otp.",
     sendOtpInput.shape,
     async (params) => {
       try {
         const { status, body } = await apiCall<RawResponse>("/v2/otp", params, { raw: true });
         const env = body as OtpEnvelope;
         const ok = status >= 200 && status < 300;
-        // 429 (cooldown de reenvío / locked sin rotate) es un estado recuperable, no un fallo de
-        // herramienta: el asistente debe sugerir esperar `resend_available_in`s o rotar, no reportar
-        // error. Coherente con verify_otp. El resto de no-2xx (400 param, 402 saldo, 5xx) sí es fallo.
+        // 429 (cooldown de reenvío / ronda agotada / bloqueo de 24 h) es un estado recuperable, no un
+        // fallo de herramienta: sugerir esperar `resend_available_in`s, o rotar si `next` incluye
+        // /v2/otp. `otp_max_attempts` con `next` vacío es el bloqueo de 24 h por número: rotar no lo
+        // levanta. Coherente con verify_otp. El resto de no-2xx (400, 402, 5xx) sí es fallo.
         const toolError = !ok && status !== 429;
         return {
           content: [{ type: "text" as const, text: `${ok ? "✓" : "✗"} ${formatOtp(env)}` }],

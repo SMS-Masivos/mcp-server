@@ -158,14 +158,14 @@ export const sendOtpInput = z.object({
   code_length: z
     .number()
     .int()
-    .min(4)
+    .min(6)
     .max(10)
     .optional()
-    .describe("Longitud del código, de 4 a 10 (default 6)."),
+    .describe("Longitud del código, de 6 a 10 (default 6). Menos de 6 caracteres se podría adivinar probando."),
   code_rotate: z
     .boolean()
     .optional()
-    .describe("true descarta el código vigente y genera uno nuevo (ronda con 7 intentos frescos); también destraba una verificación bloqueada. Sin él, un código vigente se REENVÍA tal cual."),
+    .describe("true descarta el código vigente y genera uno nuevo (ronda con 7 intentos frescos). No levanta el bloqueo de 24 h por número que la API aplica tras 21 verificaciones fallidas. Sin él, un código vigente se REENVÍA tal cual."),
   expiration_date: dateYMDHMS
     .optional()
     .describe("Expiración del código, formato 'YYYY-MM-DD HH:mm:ss' (futura). Default 24h, máximo 3 días."),
