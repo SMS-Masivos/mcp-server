@@ -169,10 +169,6 @@ export const sendOtpInput = z.object({
   expiration_date: dateYMDHMS
     .optional()
     .describe("Expiración del código, formato 'YYYY-MM-DD HH:mm:ss' (futura). Default 24h, máximo 3 días."),
-  code_show: z
-    .enum(["0", "1"])
-    .optional()
-    .describe("'1' devuelve el código generado en la respuesta (solo para pruebas/automatización). Default '0'."),
   sandbox: z
     .enum(["0", "1"])
     .optional()
