@@ -28,7 +28,9 @@ describe("formatOtp", () => {
 
 describe("el código OTP no llega al modelo (Fase 126, mcp-server#11)", () => {
   it("formatOtp no muestra `code` aunque la API lo devuelva", () => {
-    const text = formatOtp({ success: true, state: "pending", code: "123456", request_id: "abc123" });
+    // `code` ya no está en OtpEnvelope: se simula una respuesta de api que lo traiga igual.
+    const respuesta = { success: true, state: "pending", code: "123456", request_id: "abc123" } as Parameters<typeof formatOtp>[0];
+    const text = formatOtp(respuesta);
     expect(text).not.toContain("123456");
     expect(text).not.toContain("código");
   });
