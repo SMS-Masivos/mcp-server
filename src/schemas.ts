@@ -1,6 +1,16 @@
 import { z } from "zod";
 
 // Validaciones reutilizables
+// zod 4 cuenta un emoji como 1 carácter en `.max()`; zod 3 contaba 2, como `length` y como el SMS.
+// El refine conserva ese tope; `.max()` se queda para que el límite salga en tools/list.
+const textoMax = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((v) => v.length <= max, {
+      message: `Máximo ${max} caracteres (un emoji cuenta como 2)`,
+    });
+
 const phoneNumber = z
   .string()
   .regex(/^\d{10,15}$/, "Debe contener entre 10 y 15 dígitos, sin espacios ni símbolos");
@@ -87,13 +97,13 @@ export const sendSmsInput = z.object({
       },
       { message: "Cada número debe contener entre 10 y 15 dígitos" },
     ),
-  message: z.string().min(1).max(1600).describe("Texto del mensaje SMS (máx. 1600 caracteres / 10 segmentos)"),
+  message: textoMax(1600).min(1).describe("Texto del mensaje SMS (máx. 1600 caracteres / 10 segmentos)"),
   country_code: countryCode.describe("Código de país (ej: '52' para México, '1' para USA)"),
   sandbox: z
     .enum(["0", "1"])
     .optional()
     .describe("Enviar en modo sandbox (no envía realmente, no consume créditos). '1' para activar."),
-  sender: z.string().max(11).optional().describe("Remitente personalizado (si tu cuenta lo permite, máx. 11 chars)"),
+  sender: textoMax(11).optional().describe("Remitente personalizado (si tu cuenta lo permite, máx. 11 chars)"),
   date: dateYMDHMS
     .optional()
     .describe("Fecha de envío programado en formato 'YYYY-MM-DD HH:mm:ss' (hora de México)"),
@@ -113,14 +123,14 @@ export const getContactsInput = z.object({
 export const addContactInput = z.object({
   list_key: z.string().describe("Clave única de la agenda donde agregar el contacto"),
   number: phoneNumber.describe("Número de teléfono del contacto (10-15 dígitos)"),
-  name: z.string().max(100).optional().describe("Nombre del contacto"),
+  name: textoMax(100).optional().describe("Nombre del contacto"),
   email: z.string().email("Email inválido").optional().describe("Email del contacto"),
   // Sin `.default()`: en zod 4, `.default().optional()` rellena "52" cuando el campo no viene.
   country_code: countryCodeSinDefault.optional().describe("Código de país (default: 52 México)"),
-  custom_field_1: z.string().max(255).optional().describe("Campo personalizado 1"),
-  custom_field_2: z.string().max(255).optional().describe("Campo personalizado 2"),
-  custom_field_3: z.string().max(255).optional().describe("Campo personalizado 3"),
-  custom_field_4: z.string().max(255).optional().describe("Campo personalizado 4"),
+  custom_field_1: textoMax(255).optional().describe("Campo personalizado 1"),
+  custom_field_2: textoMax(255).optional().describe("Campo personalizado 2"),
+  custom_field_3: textoMax(255).optional().describe("Campo personalizado 3"),
+  custom_field_4: textoMax(255).optional().describe("Campo personalizado 4"),
   birthday_date: dateYMD.optional().describe("Fecha de cumpleaños en formato YYYY-MM-DD"),
 });
 
@@ -142,10 +152,8 @@ export const sendOtpInput = z.object({
     .enum(["sms", "whatsapp", "voice"])
     .optional()
     .describe("Canal de entrega: 'sms' (default), 'whatsapp' (plantilla oficial, ignora message/company) o 'voice' (dicta el código). Al reenviar puedes cambiar de canal: el mismo código sale por el nuevo."),
-  company: z
-    .string()
+  company: textoMax(40)
     .min(1)
-    .max(40)
     .optional()
     .describe("Nombre de tu empresa/app mostrado al usuario. OBLIGATORIO con channel 'sms' y 'voice' (requisito de operadores); se ignora con 'whatsapp'."),
   message: z
@@ -190,7 +198,7 @@ export const listCampaignsInput = z.object({
 export const verifyOtpInput = z.object({
   phone_number: phoneNumber.describe("El mismo número usado en send_otp (sin código de país)"),
   country_code: countryCode.describe("El mismo código de país usado en send_otp (default: '52')"),
-  code: z.string().min(1).max(10).describe("El código que capturó el usuario"),
+  code: textoMax(10).min(1).describe("El código que capturó el usuario"),
 });
 
 export const getOtpStatusInput = z.object({
@@ -215,7 +223,7 @@ export const listLoyaltyCardsInput = z.object({});
 export const addLoyaltyContactInput = z.object({
   loyalty_key: z.string().describe("Clave única de la tarjeta de lealtad. Obtenla con list_loyalty_cards."),
   phone: phoneNumber.describe("Número de teléfono del contacto (10-15 dígitos)"),
-  customer_name: z.string().max(100).describe("Nombre del cliente (requerido por el API)"),
+  customer_name: textoMax(100).describe("Nombre del cliente (requerido por el API)"),
 });
 
 export const getLoyaltyContactInput = z.object({
@@ -231,7 +239,7 @@ export const listWalletsInput = z.object({});
 export const addWalletContactInput = z.object({
   wallet_key: z.string().describe("Clave única del monedero. Obtenla con list_wallets."),
   phone: phoneNumber.describe("Número de teléfono del contacto (10-15 dígitos)"),
-  customer_name: z.string().max(100).describe("Nombre del cliente"),
+  customer_name: textoMax(100).describe("Nombre del cliente"),
   usertool_id: z.number().int().positive().describe("ID de la herramienta de usuario (obtenlo de list_wallets)"),
 });
 
@@ -253,17 +261,17 @@ export const updateWalletBalanceInput = z.object({
 // ─────────────────────────────────────────────────────────
 
 export const createAgendaInput = z.object({
-  agenda_name: z.string().min(1).max(100).describe("Nombre de la nueva agenda"),
-  agenda_description: z.string().max(255).optional().describe("Descripción opcional de la agenda"),
-  custom_field_1: z.string().max(100).optional().describe("Etiqueta de campo personalizado 1 (ej: 'Empresa')"),
-  custom_field_2: z.string().max(100).optional().describe("Etiqueta de campo personalizado 2"),
-  custom_field_3: z.string().max(100).optional().describe("Etiqueta de campo personalizado 3"),
-  custom_field_4: z.string().max(100).optional().describe("Etiqueta de campo personalizado 4"),
+  agenda_name: textoMax(100).min(1).describe("Nombre de la nueva agenda"),
+  agenda_description: textoMax(255).optional().describe("Descripción opcional de la agenda"),
+  custom_field_1: textoMax(100).optional().describe("Etiqueta de campo personalizado 1 (ej: 'Empresa')"),
+  custom_field_2: textoMax(100).optional().describe("Etiqueta de campo personalizado 2"),
+  custom_field_3: textoMax(100).optional().describe("Etiqueta de campo personalizado 3"),
+  custom_field_4: textoMax(100).optional().describe("Etiqueta de campo personalizado 4"),
 });
 
 export const renameAgendaInput = z.object({
   list_key: z.string().describe("Clave única de la agenda a renombrar (obténla con list_agendas)"),
-  agenda_name: z.string().min(1).max(100).describe("Nuevo nombre para la agenda"),
+  agenda_name: textoMax(100).min(1).describe("Nuevo nombre para la agenda"),
 });
 
 export const deleteAgendaInput = z.object({
@@ -271,9 +279,7 @@ export const deleteAgendaInput = z.object({
 });
 
 export const findAgendaInput = z.object({
-  query: z
-    .string()
-    .max(100)
+  query: textoMax(100)
     .describe("Texto a buscar en el nombre de las agendas (búsqueda parcial, case-insensitive)"),
   page: z
     .number()
@@ -298,12 +304,12 @@ export const updateContactInput = z.object({
   list_key: z.string().describe("Clave única de la agenda donde está el contacto"),
   number: phoneNumber.describe("Número de teléfono actual del contacto a actualizar"),
   email: z.string().email("Email inválido").optional().describe("Email actual del contacto (opcional, para identificación adicional)"),
-  name: z.string().max(100).optional().describe("Nuevo nombre del contacto"),
+  name: textoMax(100).optional().describe("Nuevo nombre del contacto"),
   new_email: z.string().email("Email inválido").optional().describe("Nuevo email del contacto"),
-  custom_field_1: z.string().max(255).optional().describe("Nuevo valor del campo personalizado 1"),
-  custom_field_2: z.string().max(255).optional().describe("Nuevo valor del campo personalizado 2"),
-  custom_field_3: z.string().max(255).optional().describe("Nuevo valor del campo personalizado 3"),
-  custom_field_4: z.string().max(255).optional().describe("Nuevo valor del campo personalizado 4"),
+  custom_field_1: textoMax(255).optional().describe("Nuevo valor del campo personalizado 1"),
+  custom_field_2: textoMax(255).optional().describe("Nuevo valor del campo personalizado 2"),
+  custom_field_3: textoMax(255).optional().describe("Nuevo valor del campo personalizado 3"),
+  custom_field_4: textoMax(255).optional().describe("Nuevo valor del campo personalizado 4"),
   birthday_date: dateYMD.optional().describe("Nueva fecha de cumpleaños (formato YYYY-MM-DD)"),
 });
 
@@ -376,8 +382,8 @@ export const sendPaymentRequestInput = z.object({
     .optional()
     .describe("Monto a cobrar (si el template no tiene monto fijo)"),
   email: z.string().email("Email inválido").optional().describe("Email del cliente"),
-  name: z.string().max(100).optional().describe("Nombre del cliente"),
-  custom: z.string().max(255).optional().describe("ID propio para tracking (opcional)"),
+  name: textoMax(100).optional().describe("Nombre del cliente"),
+  custom: textoMax(255).optional().describe("ID propio para tracking (opcional)"),
 });
 
 // ─────────────────────────────────────────────────────────
