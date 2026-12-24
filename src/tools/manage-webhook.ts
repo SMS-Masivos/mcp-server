@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ApiCall } from "../api-client.js";
 import { manageWebhookInput, schemas } from "../schemas.js";
 import { SmsmasivosError } from "../errors.js";
+import { confirmParam, pedirConfirmacion } from "../confirm.js";
 
 // Excepción justificada al patrón "1 tool = 1 archivo": consolidamos las 4
 // operaciones de webhook en una sola tool con `z.discriminatedUnion("action")`.
@@ -27,6 +28,10 @@ const manageWebhookShape = {
     .enum(["0", "1"])
     .optional()
     .describe("Solo para action='add' o 'toggle'. '1' activo, '0' inactivo."),
+  confirm: z
+    .boolean()
+    .optional()
+    .describe("Obligatorio en action='add' y 'toggle'. " + confirmParam.description),
 };
 
 interface GetWebhookResponse {
@@ -36,7 +41,7 @@ interface GetWebhookResponse {
 export function registerManageWebhook(server: McpServer, apiCall: ApiCall) {
   server.tool(
     "manage_webhook",
-    "Gestiona el webhook configurado para tu cuenta (uno por usuario). Acciones: 'list' (ver), 'add' (registrar o reemplazar), 'toggle' (cambiar estado), 'delete' (eliminar — DESTRUCTIVO, pide confirmación al humano antes). El webhook recibe eventos de entrega de SMS. URL debe ser https; rechaza IPs privadas y localhost.",
+    "Gestiona el webhook configurado para tu cuenta (uno por usuario). Acciones: 'list' (ver), 'add' (registrar o reemplazar), 'toggle' (cambiar estado), 'delete' (eliminar — DESTRUCTIVO, pide confirmación al humano antes). 'add' y 'toggle' cambian a dónde llegan los eventos de tu cuenta: exigen confirm=true, que se pone solo después de que el usuario aprobó. El webhook recibe eventos de entrega de SMS. URL debe ser https; rechaza IPs privadas y localhost.",
     manageWebhookShape,
     async (raw) => {
       try {
@@ -71,6 +76,11 @@ export function registerManageWebhook(server: McpServer, apiCall: ApiCall) {
             };
           }
           case "add": {
+            if (params.confirm !== true) {
+              return pedirConfirmacion(
+                `registrar el webhook ${params.url} como ${params.status === "1" ? "activo" : "inactivo"} (reemplaza el actual y desvía los eventos de entrega a esa URL)`,
+              );
+            }
             await apiCall("/webhook/add", { url: params.url, status: params.status });
             const statusLabel = params.status === "1" ? "activo" : "inactivo";
             return {
@@ -83,6 +93,11 @@ export function registerManageWebhook(server: McpServer, apiCall: ApiCall) {
             };
           }
           case "toggle": {
+            if (params.confirm !== true) {
+              return pedirConfirmacion(
+                `${params.status === "1" ? "activar" : "desactivar"} el webhook de la cuenta`,
+              );
+            }
             await apiCall("/webhook/status", { status: params.status });
             const statusLabel = params.status === "1" ? "activado" : "desactivado";
             return { content: [{ type: "text" as const, text: `✓ Webhook ${statusLabel}.` }] };

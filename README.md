@@ -154,7 +154,7 @@ Agrega a `~/.codeium/windsurf/mcp_config.json` — misma configuracion que Curso
 | Tool | Descripcion |
 |------|-------------|
 | `check_balance` | Consulta creditos SMS disponibles |
-| `send_sms` | Envia SMS a uno o varios numeros (max 500) |
+| `send_sms` | Envia SMS a uno o varios numeros (max 100; un envio real pide `confirm=true`, el de `sandbox='1'` no) |
 | `list_campaigns` | Lista campanas con filtros por fecha |
 | `get_campaign_stats` | Estadisticas de entrega de una campana |
 
@@ -200,13 +200,13 @@ Agrega a `~/.codeium/windsurf/mcp_config.json` — misma configuracion que Curso
 | `list_wallets` | Lista monederos de tu cuenta |
 | `add_wallet_contact` | Agrega contacto a un monedero |
 | `get_wallet_contact` | Consulta saldo de un contacto |
-| `update_wallet_balance` | Agrega o resta saldo a un contacto |
+| `update_wallet_balance` | Agrega o resta saldo a un contacto (pide `confirm=true`) |
 
 ### Webhooks
 
 | Tool | Descripcion |
 |------|-------------|
-| `manage_webhook` | Gestiona el webhook de la cuenta. Acciones: `list`, `add`, `toggle`, `delete`. URLs https obligatorias. |
+| `manage_webhook` | Gestiona el webhook de la cuenta. Acciones: `list`, `add`, `toggle`, `delete`. URLs https obligatorias. `add` y `toggle` piden `confirm=true`. |
 
 `manage_webhook` consolida las 4 operaciones en una sola tool vía el campo `action`:
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { confirmParam } from "./confirm.js";
 
 // Validaciones reutilizables
 // zod 4 cuenta un emoji como 1 carácter en `.max()`; zod 3 contaba 2, como `length` y como el SMS.
@@ -76,19 +77,21 @@ export const schemas = {
 
 export const checkBalanceInput = z.object({});
 
+export const MAX_SMS_NUMBERS = 100;
+
 export const sendSmsInput = z.object({
   numbers: z
     .string()
     .describe(
-      "Números de teléfono separados por coma, sin código de país (ej: '5512345678,5598765432'). Máximo 500.",
+      `Números de teléfono separados por coma, sin código de país (ej: '5512345678,5598765432'). Máximo ${MAX_SMS_NUMBERS}.`,
     )
     .transform((val) => val.replace(/\+/g, ""))
     .refine(
       (val) => {
         const nums = val.split(",").filter(Boolean);
-        return nums.length >= 1 && nums.length <= 500;
+        return nums.length >= 1 && nums.length <= MAX_SMS_NUMBERS;
       },
-      { message: "Debe contener entre 1 y 500 números separados por coma" },
+      { message: `Debe contener entre 1 y ${MAX_SMS_NUMBERS} números separados por coma` },
     )
     .refine(
       (val) => {
@@ -112,6 +115,10 @@ export const sendSmsInput = z.object({
     .optional()
     .describe("'1' para acortar automáticamente URLs en el mensaje"),
   flash: z.enum(["0", "1"]).optional().describe("'1' para enviar como SMS flash (se muestra sin guardar)"),
+  confirm: z
+    .boolean()
+    .optional()
+    .describe("Obligatorio en envíos reales (sandbox distinto de '1'). " + confirmParam.description),
 });
 
 export const listAgendasInput = z.object({});
@@ -254,6 +261,7 @@ export const updateWalletBalanceInput = z.object({
   transaction_type: z.enum(["1", "2"]).describe("Tipo de transacción: '1' para agregar saldo, '2' para restar saldo"),
   transaction_amount: z.number().positive("El monto debe ser positivo").describe("Monto de la transacción (valor positivo)"),
   usertool_id: z.number().int().positive().describe("ID de la herramienta de usuario (obtenlo de list_wallets)"),
+  confirm: z.boolean().optional().describe("Obligatorio. " + confirmParam.description),
 });
 
 // ─────────────────────────────────────────────────────────
@@ -401,10 +409,12 @@ export const manageWebhookInput = z.discriminatedUnion("action", [
     status: z
       .enum(["0", "1"])
       .describe("'1' para activar el webhook, '0' para registrarlo desactivado"),
+    confirm: z.boolean().optional().describe("Obligatorio en 'add'. " + confirmParam.description),
   }),
   z.object({
     action: z.literal("toggle").describe("Activa o desactiva el webhook existente"),
     status: z.enum(["0", "1"]).describe("'1' para activar, '0' para desactivar"),
+    confirm: z.boolean().optional().describe("Obligatorio en 'toggle'. " + confirmParam.description),
   }),
   z.object({
     action: z.literal("delete").describe("Elimina el webhook configurado. OPERACIÓN DESTRUCTIVA — pide confirmación al humano antes de invocar"),
