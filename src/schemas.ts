@@ -13,10 +13,10 @@ const dateYMDHMS = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/, "Formato requerido: YYYY-MM-DD HH:mm:ss");
 
-const countryCode = z
+const countryCodeSinDefault = z
   .string()
-  .regex(/^\d{1,4}$/, "Código de país numérico (ej: '52', '1')")
-  .default("52");
+  .regex(/^\d{1,4}$/, "Código de país numérico (ej: '52', '1')");
+const countryCode = countryCodeSinDefault.default("52");
 
 // Webhook URL: https obligatorio, rechaza IPs privadas y localhost
 // Mitiga prompt injection que registraría webhooks hacia destinos internos del attacker
@@ -115,7 +115,8 @@ export const addContactInput = z.object({
   number: phoneNumber.describe("Número de teléfono del contacto (10-15 dígitos)"),
   name: z.string().max(100).optional().describe("Nombre del contacto"),
   email: z.string().email("Email inválido").optional().describe("Email del contacto"),
-  country_code: countryCode.optional().describe("Código de país (default: 52 México)"),
+  // Sin `.default()`: en zod 4, `.default().optional()` rellena "52" cuando el campo no viene.
+  country_code: countryCodeSinDefault.optional().describe("Código de país (default: 52 México)"),
   custom_field_1: z.string().max(255).optional().describe("Campo personalizado 1"),
   custom_field_2: z.string().max(255).optional().describe("Campo personalizado 2"),
   custom_field_3: z.string().max(255).optional().describe("Campo personalizado 3"),

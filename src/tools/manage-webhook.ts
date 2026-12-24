@@ -45,7 +45,7 @@ export function registerManageWebhook(server: McpServer, apiCall: ApiCall) {
         if (!parsed.success) {
           const issue = parsed.error.issues[0];
           let msg = issue.message;
-          if (issue.code === "invalid_union_discriminator") {
+          if (issue.code === "invalid_union") {
             msg = "Acción no válida. Usa una de: 'list', 'add', 'toggle', 'delete'.";
           }
           return { content: [{ type: "text" as const, text: `Error: ${msg}` }], isError: true };
