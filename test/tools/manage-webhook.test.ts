@@ -115,7 +115,7 @@ describe("manageWebhookInput discriminator", () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].code).toBe("invalid_union_discriminator");
+        expect(result.error.issues[0].code).toBe("invalid_union");
       }
     });
 

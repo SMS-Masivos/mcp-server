@@ -243,7 +243,8 @@ describe("apiCall timeout override", () => {
     const promise = apiCall("/reports/generate", {}, { timeout: 50 });
 
     await expect(promise).rejects.toThrow(TimeoutError);
-    expect(abortFiredAt).toBeGreaterThanOrEqual(50);
+    // Date.now() redondea a ms: un temporizador de 50 puede medirse como 49.
+    expect(abortFiredAt).toBeGreaterThanOrEqual(45);
     expect(abortFiredAt).toBeLessThan(500);
   });
 
