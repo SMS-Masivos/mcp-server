@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Node.js mínimo: 22.12 (antes 18). Node 18 y 20 ya no tienen soporte, y una dependencia del SDK pide 22.12. Con una versión anterior, npm muestra una advertencia al instalar.
+
 ### Security
 
 - Dependencias: `zod` sube a la versión 4 (`^4.6.7`) por un aviso de seguridad que no se corrigió en la 3. Las herramientas aceptan lo mismo que antes (también el tope de texto, donde un emoji cuenta como 2), salvo que un número entero mayor que 2^53-1 ahora se rechaza y una URL de webhook con espacios alrededor se recorta. Quien use este paquete como librería debe usar también `zod` 4: con `zod` 3 en su proyecto, `tools/list` pierde las descripciones y los límites de cada campo.

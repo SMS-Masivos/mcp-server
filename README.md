@@ -38,7 +38,7 @@ Agrega esta configuracion a tu herramienta de IA y listo:
 }
 ```
 
-### Opcion 2: Local (requiere Node.js)
+### Opcion 2: Local (requiere Node.js 22.12 o superior)
 
 ```bash
 npx @smsmasivos/mcp-server
