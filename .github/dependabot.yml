@@ -1,0 +1,16 @@
+# Renueva el SHA de las acciones de GitHub. Las dependencias de npm las vigila security-audit.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Mexico_City
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+    groups:
+      acciones:
+        patterns: ["*"]
