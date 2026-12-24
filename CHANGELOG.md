@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Dependencias: `@modelcontextprotocol/sdk` sube a `^1.32.3`, y con él `hono`, `body-parser`, `fast-uri` y otras indirectas, por avisos de seguridad ya publicados. Las herramientas no cambian.
 - `send_otp`: se quita `code_show` del esquema, que ya no aplica (api lo ignora desde v14), y `formatOtp` deja de mostrar el campo `code` si alguna respuesta lo trajera. Es defensa en profundidad: el código OTP no debe llegar al modelo, porque con él un prompt injection podría dar por verificado un teléfono sin que el usuario lo viera. Cierra #11. Origen: auditoría Fase 126.
 
 ## [2.3.0] — 2026-12-18
