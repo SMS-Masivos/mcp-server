@@ -248,14 +248,6 @@ export const getWalletContactInput = z.object({
   phone: phoneNumber.optional().describe("Número de teléfono. Si se omite, retorna todos los contactos."),
 });
 
-export const updateWalletBalanceInput = z.object({
-  wallet_key: z.string().describe("Clave única del monedero"),
-  phone: phoneNumber.describe("Número de teléfono del cliente"),
-  transaction_type: z.enum(["1", "2"]).describe("Tipo de transacción: '1' para agregar saldo, '2' para restar saldo"),
-  transaction_amount: z.number().positive("El monto debe ser positivo").describe("Monto de la transacción (valor positivo)"),
-  usertool_id: z.number().int().positive().describe("ID de la herramienta de usuario (obtenlo de list_wallets)"),
-});
-
 // ─────────────────────────────────────────────────────────
 // Agendas CRUD
 // ─────────────────────────────────────────────────────────

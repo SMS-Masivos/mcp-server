@@ -29,6 +29,12 @@ describe("v1.0.0 dropped tools — regression guard", () => {
     expect(names).not.toContain("register_wallet_sale");
   });
 
+  // La API retiró POST /wallet/balance/update (#12589).
+  it("no registra update_wallet_balance (endpoint retirado)", () => {
+    const names = getRegisteredToolNames();
+    expect(names).not.toContain("update_wallet_balance");
+  });
+
   it("sí registra check_balance (sanity check)", () => {
     const names = getRegisteredToolNames();
     expect(names).toContain("check_balance");
@@ -65,16 +71,16 @@ describe("v1.0.0 Fase 4 — tools nuevas registradas", () => {
     });
   }
 
-  it("total tools = 30 (26 no-OTP + 4 OTP v2)", () => {
-    // Base no-OTP: 26 tools
+  it("total tools = 29 (25 no-OTP + 4 OTP v2)", () => {
+    // Base no-OTP: 25 tools
     //   7 fase1 no-OTP (check_balance, send_sms, list_agendas, get_contacts, add_contact,
-    //   get_campaign_stats, list_campaigns) + 3 lealtad + 4 monedero + 1 utilidad (delete_contact)
+    //   get_campaign_stats, list_campaigns) + 3 lealtad + 3 monedero + 1 utilidad (delete_contact)
     //   + 6 fase3 (create/rename/delete/find_agenda, update/duplicate_contact)
     //   + 4 fase4 (manage_webhook, generate_report, get_report_details, send_payment_request)
-    //   + 1 metrics (get_metrics) = 26 (verify_phone/check_verification v1 removidas)
-    // OTP v2: + send_otp + verify_otp + get_otp_status + delete_otp = 30
+    //   + 1 metrics (get_metrics) = 25 (verify_phone/check_verification v1 removidas)
+    // OTP v2: + send_otp + verify_otp + get_otp_status + delete_otp = 29
     const names = getRegisteredToolNames();
-    expect(names.length).toBe(30);
+    expect(names.length).toBe(29);
   });
 });
 
