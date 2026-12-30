@@ -7,15 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Security
+### Removed
 
-- `send_otp`: se quita `code_show` del esquema, que ya no aplica (api lo ignora desde v14), y `formatOtp` deja de mostrar el campo `code` si alguna respuesta lo trajera. Es defensa en profundidad: el código OTP no debe llegar al modelo, porque con él un prompt injection podría dar por verificado un teléfono sin que el usuario lo viera. Cierra #11. Origen: auditoría Fase 126.
+- **Cambio incompatible** — se quita la herramienta `update_wallet_balance`. La API retira `POST /wallet/balance/update`, que ya no modificaba el saldo, y contestará 410 con el código `balance_update_13`. El saldo se sigue consultando con `get_wallet_contact`. Origen: #12589.
 
 ### Changed
 
-- **Cambio incompatible** — `send_sms` (envío real, es decir `sandbox` distinto de `'1'`), `update_wallet_balance` y `manage_webhook` con `add` o `toggle` exigen `confirm: true`. Sin él la herramienta no llama a la API y devuelve qué mostrarle al usuario; el modelo debe pedir la aprobación y repetir la llamada. Quien automatice esas llamadas tiene que agregar `confirm: true`. `send_sms` con `sandbox='1'`, `manage_webhook` con `list` y `delete` (que ya pedía confirmación en su descripción) no cambian. Origen: auditoría Fase 126, #10 y #14.
+- **Cambio incompatible** — `send_sms` (envío real, es decir `sandbox` distinto de `'1'`) y `manage_webhook` con `add` o `toggle` exigen `confirm: true`. Sin él la herramienta no llama a la API y devuelve qué mostrarle al usuario; el modelo debe pedir la aprobación y repetir la llamada. Quien automatice esas llamadas tiene que agregar `confirm: true`. `send_sms` con `sandbox='1'`, `manage_webhook` con `list` y `delete` (que ya pedía confirmación en su descripción) no cambian. Origen: auditoría Fase 126, #10 y #14.
 - `send_sms` baja de 500 a 100 números por llamada. Para más, el modelo manda varias llamadas, cada una con su confirmación. El cupo diario sigue siendo del Worker de la API, no de este paquete.
-- `update_wallet_balance` sigue sin tope de monto: es una regla de negocio por definir y este cambio no pone ningún número. Origen: auditoría Fase 126, #10.
+- Node.js mínimo: 22.12 (antes 18). Node 18 y 20 ya no tienen soporte, y una dependencia del SDK pide 22.12. Con una versión anterior, npm muestra una advertencia al instalar.
+
+### Security
+
+- Dependencias: `zod` sube a la versión 4 (`^4.6.7`) por un aviso de seguridad que no se corrigió en la 3. Las herramientas aceptan lo mismo que antes (también el tope de texto, donde un emoji cuenta como 2), salvo que un número entero mayor que 2^53-1 ahora se rechaza y una URL de webhook con espacios alrededor se recorta. Quien use este paquete como librería debe usar también `zod` 4: con `zod` 3 en su proyecto, `tools/list` pierde las descripciones y los límites de cada campo.
+- Dependencias: `@modelcontextprotocol/sdk` sube a `^1.32.3`, y con él `hono`, `body-parser`, `fast-uri` y otras indirectas, por avisos de seguridad ya publicados. Las herramientas no cambian.
+- `send_otp`: se quita `code_show` del esquema, que ya no aplica (api lo ignora desde v14), y `formatOtp` deja de mostrar el campo `code` si alguna respuesta lo trajera. Es defensa en profundidad: el código OTP no debe llegar al modelo, porque con él un prompt injection podría dar por verificado un teléfono sin que el usuario lo viera. Cierra #11. Origen: auditoría Fase 126.
 
 ## [2.3.0] — 2026-12-18
 

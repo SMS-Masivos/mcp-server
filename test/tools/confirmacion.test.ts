@@ -2,9 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerSendSms } from "../../src/tools/send-sms.js";
-import { registerUpdateWalletBalance } from "../../src/tools/update-wallet-balance.js";
 import { registerManageWebhook } from "../../src/tools/manage-webhook.js";
-import { sendSmsInput, updateWalletBalanceInput, manageWebhookInput, MAX_SMS_NUMBERS } from "../../src/schemas.js";
+import { sendSmsInput, manageWebhookInput, MAX_SMS_NUMBERS } from "../../src/schemas.js";
 
 type Respuesta = { content: { text: string }[]; isError?: boolean };
 type Handler = (p: Record<string, unknown>) => Promise<Respuesta>;
@@ -18,7 +17,6 @@ function registrar(register: (s: McpServer, a: never) => void, apiCall: unknown)
 }
 
 const sms = { numbers: "5512345678", message: "Hola", country_code: "52" };
-const monedero = { wallet_key: "w1", phone: "5512345678", transaction_type: "1", transaction_amount: 50, usertool_id: 7 };
 
 describe("send_sms pide confirmación en envíos reales", () => {
   it("sin confirm no llama a la API y explica qué pedir", async () => {
@@ -62,29 +60,6 @@ describe("send_sms topa los números por llamada", () => {
 
   it(`rechaza ${MAX_SMS_NUMBERS + 1} números`, () => {
     expect(sendSmsInput.safeParse({ ...sms, numbers: lista(MAX_SMS_NUMBERS + 1) }).success).toBe(false);
-  });
-});
-
-describe("update_wallet_balance pide confirmación", () => {
-  it("sin confirm no llama a la API y dice qué se iba a hacer", async () => {
-    const apiCall = vi.fn();
-    const r = await registrar(registerUpdateWalletBalance, apiCall)(monedero);
-    expect(apiCall).not.toHaveBeenCalled();
-    expect(r.isError).toBe(true);
-    expect(r.content[0].text).toMatch(/agregar \$50/);
-  });
-
-  it("con confirm=true aplica y no manda confirm a la API", async () => {
-    const apiCall = vi.fn().mockResolvedValue({});
-    const r = await registrar(registerUpdateWalletBalance, apiCall)({ ...monedero, confirm: true });
-    expect(r.isError).toBeUndefined();
-    expect(apiCall).toHaveBeenCalledTimes(1);
-    expect(apiCall.mock.calls[0][1]).not.toHaveProperty("confirm");
-  });
-
-  it("el esquema conserva confirm (si no, zod lo borraría y nunca llegaría al handler)", () => {
-    const r = updateWalletBalanceInput.safeParse({ ...monedero, confirm: true });
-    expect(r.success && r.data.confirm).toBe(true);
   });
 });
 

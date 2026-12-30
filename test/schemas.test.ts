@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { schemas } from "../src/schemas.js";
+import { addContactInput, schemas, sendSmsInput } from "../src/schemas.js";
 
 describe("webhookUrl schema", () => {
   it("acepta URL https con dominio público", () => {
@@ -91,5 +91,32 @@ describe("phoneNumber schema (regression)", () => {
 
   it("rechaza con espacios", () => {
     expect(schemas.phoneNumber.safeParse("55 1234 5678").success).toBe(false);
+  });
+});
+
+describe("addContactInput country_code", () => {
+  const contacto = { list_key: "k", number: "5512345678" };
+
+  it("no agrega country_code si no viene", () => {
+    expect(addContactInput.parse(contacto)).toEqual(contacto);
+  });
+
+  it("respeta el country_code que viene", () => {
+    expect(addContactInput.parse({ ...contacto, country_code: "1" }).country_code).toBe("1");
+  });
+});
+
+describe("tope de texto con emojis", () => {
+  const sms = (message: string) => sendSmsInput.safeParse({ numbers: "5512345678", message }).success;
+
+  it("send_sms cuenta cada emoji como 2 caracteres", () => {
+    expect(sms("😀".repeat(800))).toBe(true);
+    expect(sms("😀".repeat(801))).toBe(false);
+  });
+
+  it("send_sms acepta 1600 caracteres y rechaza 0 y 1601", () => {
+    expect(sms("a".repeat(1600))).toBe(true);
+    expect(sms("a".repeat(1601))).toBe(false);
+    expect(sms("")).toBe(false);
   });
 });

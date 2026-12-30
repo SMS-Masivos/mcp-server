@@ -16,7 +16,7 @@ interface ListWalletsResponse {
 export function registerListWallets(server: McpServer, apiCall: ApiCall) {
   server.tool(
     "list_wallets",
-    "Lista todos los monederos electrónicos de tu cuenta. Cada monedero tiene un wallet_key y usertool_id que necesitas para gestionar contactos y saldos.",
+    "Lista todos los monederos electrónicos de tu cuenta. Cada monedero tiene un wallet_key y usertool_id que necesitas para agregar contactos y consultar su saldo.",
     listWalletsInput.shape,
     async () => {
       try {

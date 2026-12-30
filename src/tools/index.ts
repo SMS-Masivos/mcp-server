@@ -18,7 +18,6 @@ import { registerGetLoyaltyContact } from "./get-loyalty-contact.js";
 import { registerListWallets } from "./list-wallets.js";
 import { registerAddWalletContact } from "./add-wallet-contact.js";
 import { registerGetWalletContact } from "./get-wallet-contact.js";
-import { registerUpdateWalletBalance } from "./update-wallet-balance.js";
 // Cobertura operativa (v1.0.0)
 import { registerCreateAgenda } from "./create-agenda.js";
 import { registerRenameAgenda } from "./rename-agenda.js";
@@ -78,7 +77,6 @@ export function registerAllTools(server: McpServer, apiCall: ApiCall) {
   registerListWallets(server, instrumented);
   registerAddWalletContact(server, instrumented);
   registerGetWalletContact(server, instrumented);
-  registerUpdateWalletBalance(server, instrumented);
 
   // Utilidades
   registerDeleteContact(server, instrumented);
