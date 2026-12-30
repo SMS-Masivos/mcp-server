@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Cambio incompatible** — se quita la herramienta `update_wallet_balance`. La API retira `POST /wallet/balance/update`, que ya no modificaba el saldo, y contestará 410 con el código `balance_update_13`. El saldo se sigue consultando con `get_wallet_contact`. Origen: #12589.
+
 ### Changed
 
 - Node.js mínimo: 22.12 (antes 18). Node 18 y 20 ya no tienen soporte, y una dependencia del SDK pide 22.12. Con una versión anterior, npm muestra una advertencia al instalar.

@@ -1,7 +1,7 @@
 {
   "name": "@smsmasivos/mcp-server",
   "version": "2.3.0",
-  "description": "MCP server for SMS Masivos — bulk SMS platform for Mexico. 30 tools covering SMS, agendas, contacts, webhooks, reports, payment requests, loyalty, wallet and phone verification (OTP v2: send/verify/status/delete).",
+  "description": "MCP server for SMS Masivos — bulk SMS platform for Mexico. 29 tools covering SMS, agendas, contacts, webhooks, reports, payment requests, loyalty, wallet and phone verification (OTP v2: send/verify/status/delete).",
   "type": "module",
   "main": "dist/stdio.js",
   "bin": {

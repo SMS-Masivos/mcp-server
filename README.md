@@ -9,7 +9,7 @@ Conecta tu asistente de IA con SMS Masivos para enviar mensajes, gestionar conta
 
 ## Features
 
-- **30 tools** — SMS, campanas, contactos, agendas CRUD, webhooks, reports, payment requests, verificacion OTP v2 (send/verify/status/delete), lealtad, monederos y metricas
+- **29 tools** — SMS, campanas, contactos, agendas CRUD, webhooks, reports, payment requests, verificacion OTP v2 (send/verify/status/delete), lealtad, monederos y metricas
 - **FAQ integrado** — 6 recursos de ayuda accesibles desde tu asistente
 - **Prompts guiados** — 4 flujos paso a paso para tareas comunes
 - **Telemetria** — metricas de uso por sesion (latencia, errores, sandbox vs produccion)
@@ -200,7 +200,6 @@ Agrega a `~/.codeium/windsurf/mcp_config.json` — misma configuracion que Curso
 | `list_wallets` | Lista monederos de tu cuenta |
 | `add_wallet_contact` | Agrega contacto a un monedero |
 | `get_wallet_contact` | Consulta saldo de un contacto |
-| `update_wallet_balance` | Agrega o resta saldo a un contacto |
 
 ### Webhooks
 
@@ -274,7 +273,7 @@ Una vez configurado, puedes pedirle a tu asistente:
 - "Agrega a Juan (5512345678) a mi agenda de recordatorios"
 - "Muestrame mis tarjetas de lealtad"
 - "Cuantos sellos tiene el cliente 5512345678?"
-- "Agrega $50 al monedero del cliente 5598765432"
+- "Cuanto saldo tiene en mi monedero el cliente 5598765432?"
 
 ## Desarrollo
 
