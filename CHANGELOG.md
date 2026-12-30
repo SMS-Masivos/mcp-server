@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Cambio incompatible** — `send_sms` (envío real, es decir `sandbox` distinto de `'1'`) y `manage_webhook` con `add` o `toggle` exigen `confirm: true`. Sin él la herramienta no llama a la API y devuelve qué mostrarle al usuario; el modelo debe pedir la aprobación y repetir la llamada. Quien automatice esas llamadas tiene que agregar `confirm: true`. `send_sms` con `sandbox='1'`, `manage_webhook` con `list` y `delete` (que ya pedía confirmación en su descripción) no cambian. Origen: auditoría Fase 126, #10 y #14.
+- `send_sms` baja de 500 a 100 números por llamada. Para más, el modelo manda varias llamadas, cada una con su confirmación. El cupo diario sigue siendo del Worker de la API, no de este paquete.
 - Node.js mínimo: 22.12 (antes 18). Node 18 y 20 ya no tienen soporte, y una dependencia del SDK pide 22.12. Con una versión anterior, npm muestra una advertencia al instalar.
 
 ### Security
