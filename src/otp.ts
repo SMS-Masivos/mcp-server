@@ -17,7 +17,6 @@ export interface OtpEnvelope {
   expires_at?: string | null;
   attempts_remaining?: number;
   resend_available_in?: number;
-  code?: string; // solo con code_show=1 (pruebas)
   warning?: string;
   request_id?: string;
   reference?: string; // solo en created/resent; es la misma que llega en el webhook de estatus (no es request_id)
@@ -36,10 +35,7 @@ export function formatOtp(body: OtpEnvelope | null | undefined): string {
   if (typeof body.resend_available_in === "number" && body.resend_available_in > 0) {
     facts.push(`reenvío disponible en ${body.resend_available_in}s`);
   }
-  // `code` solo es el OTP generado (code_show=1), que únicamente llega en respuestas de éxito.
-  // En errores este campo puede traer un slug de error interno, no un código para mostrar al
-  // usuario. Por eso solo se renderiza en envelopes de éxito.
-  if (body.code && body.success !== false) facts.push(`código: ${body.code}`);
+  // El OTP generado NO se renderiza: el modelo no debe ver el código (Fase 126, mcp-server#11).
   // `reference` permite cruzar este envío con el webhook de estatus de entrega; la API la omite si no hay.
   if (body.reference) facts.push(`referencia: ${body.reference}`);
   if (facts.length) lines.push(facts.join(" · "));
