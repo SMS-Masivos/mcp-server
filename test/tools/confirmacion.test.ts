@@ -36,6 +36,21 @@ describe("send_sms pide confirmación en envíos reales", () => {
     expect(r.content[0].text).toContain(`a 100 número(s) con código de país 1 (${numeros.join(", ")}) con el texto «Hola»`);
   });
 
+  it("el resumen muestra fecha programada, remitente, flash y URL acortadas cuando vienen", async () => {
+    const r = await registrar(registerSendSms, vi.fn())({ ...sms, date: "2027-01-15 09:30:00", sender: "ACME", flash: "1", shorten_url: "1" });
+    expect(r.content[0].text).toContain(
+      "«Hola», programado para 2027-01-15 09:30:00 (hora de México), remitente «ACME», como SMS flash (se muestra sin guardar), con las URL del texto acortadas (gasta créditos)",
+    );
+  });
+
+  it("el resumen no menciona opciones que no vienen o van en '0'", async () => {
+    const correr = registrar(registerSendSms, vi.fn());
+    for (const extra of [{}, { flash: "0", shorten_url: "0" }]) {
+      const r = await correr({ ...sms, ...extra });
+      expect(r.content[0].text).toContain("con el texto «Hola» (gasta créditos)");
+    }
+  });
+
   it("con confirm=true envía y no manda confirm a la API", async () => {
     const apiCall = vi.fn().mockResolvedValue({ total_messages: 1, credit: 9, references: [] });
     const r = await registrar(registerSendSms, apiCall)({ ...sms, confirm: true });
