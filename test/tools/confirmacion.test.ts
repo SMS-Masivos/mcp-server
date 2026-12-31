@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerSendSms } from "../../src/tools/send-sms.js";
 import { registerManageWebhook } from "../../src/tools/manage-webhook.js";
-import { sendSmsInput, manageWebhookInput, MAX_SMS_NUMBERS } from "../../src/schemas.js";
+import { sendSmsInput, manageWebhookInput } from "../../src/schemas.js";
 
 type Respuesta = { content: { text: string }[]; isError?: boolean };
 type Handler = (p: Record<string, unknown>) => Promise<Respuesta>;
@@ -26,6 +26,14 @@ describe("send_sms pide confirmación en envíos reales", () => {
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/Falta confirmación/);
     expect(r.content[0].text).toMatch(/confirm=true/);
+  });
+
+  it("el resumen muestra todos los números, el código de país y el texto", async () => {
+    const apiCall = vi.fn();
+    const numeros = Array.from({ length: 100 }, (_, i) => String(5500000000 + i));
+    const r = await registrar(registerSendSms, apiCall)({ ...sms, country_code: "1", numbers: numeros.join(" ,") });
+    expect(apiCall).not.toHaveBeenCalled();
+    expect(r.content[0].text).toContain(`a 100 número(s) con código de país 1 (${numeros.join(", ")}) con el texto «Hola»`);
   });
 
   it("con confirm=true envía y no manda confirm a la API", async () => {
@@ -54,12 +62,13 @@ describe("send_sms pide confirmación en envíos reales", () => {
 describe("send_sms topa los números por llamada", () => {
   const lista = (n: number) => Array.from({ length: n }, (_, i) => String(5500000000 + i)).join(",");
 
-  it(`acepta ${MAX_SMS_NUMBERS} números`, () => {
-    expect(sendSmsInput.safeParse({ ...sms, numbers: lista(MAX_SMS_NUMBERS) }).success).toBe(true);
+  // El 100 va escrito a mano: con la constante del esquema, subir el tope no haría fallar la prueba.
+  it("acepta 100 números", () => {
+    expect(sendSmsInput.safeParse({ ...sms, numbers: lista(100) }).success).toBe(true);
   });
 
-  it(`rechaza ${MAX_SMS_NUMBERS + 1} números`, () => {
-    expect(sendSmsInput.safeParse({ ...sms, numbers: lista(MAX_SMS_NUMBERS + 1) }).success).toBe(false);
+  it("rechaza 101 números", () => {
+    expect(sendSmsInput.safeParse({ ...sms, numbers: lista(101) }).success).toBe(false);
   });
 });
 
