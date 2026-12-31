@@ -91,7 +91,7 @@ Pregunta a Claude: "¿Cuántos créditos SMS tengo?" — si responde con tu sald
 ## Verificación OTP
 - Cada verificación consume **1 crédito** (por cualquier canal: SMS, voz o WhatsApp)
 - Los códigos expiran por defecto en **24 horas** (configurable, máximo 3 días)
-- Cada código admite **7 intentos** de verificación; al agotarlos se bloquea hasta rotarlo (\`code_rotate\`)
+- Cada código admite **7 intentos** de verificación; al agotarlos se bloquea hasta rotarlo (\`code_rotate\`); tras **21 verificaciones fallidas en 24 h** para un mismo número la API lo bloquea 24 h y rotar no lo levanta
 `,
   },
   "sandbox-mode": {
