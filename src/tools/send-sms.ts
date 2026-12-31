@@ -14,14 +14,14 @@ interface SendSmsResponse {
 export function registerSendSms(server: McpServer, apiCall: ApiCall) {
   server.tool(
     "send_sms",
-    "Envía uno o varios mensajes SMS a través de SMS Masivos. Requiere números de teléfono (separados por coma, máximo 100 por llamada), texto del mensaje y código de país. Un envío real gasta créditos: muéstrale al usuario el resumen (cuántos números y el texto) y llama con confirm=true solo cuando él lo apruebe. Usa sandbox='1' para pruebas sin envío real (no necesita confirm). El código de país por defecto es 52 (México).",
+    "Envía uno o varios mensajes SMS a través de SMS Masivos. Requiere números de teléfono (separados por coma, máximo 100 por llamada), texto del mensaje y código de país. Un envío real gasta créditos: muéstrale al usuario el resumen (a qué números, el código de país y el texto) y llama con confirm=true solo cuando él lo apruebe. Usa sandbox='1' para pruebas sin envío real (no necesita confirm). El código de país por defecto es 52 (México).",
     sendSmsInput.shape,
     async ({ confirm, ...params }) => {
       try {
         if (params.sandbox !== "1" && confirm !== true) {
-          const total = params.numbers.split(",").filter(Boolean).length;
+          const numeros = params.numbers.split(",").filter(Boolean).map((n) => n.trim());
           return pedirConfirmacion(
-            `enviar un SMS real a ${total} número(s) con el texto «${params.message}» (gasta créditos)`,
+            `enviar un SMS real a ${numeros.length} número(s) con código de país ${params.country_code} (${numeros.join(", ")}) con el texto «${params.message}» (gasta créditos)`,
           );
         }
         const result = await apiCall<SendSmsResponse>("/sms/send", {
